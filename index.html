@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rocket Chicken - Fly Without Wings!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Open+Sans:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background: linear-gradient(135deg, #87CEEB 0%, #98D8E8 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 100vh;
+            max-height: 600px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98D8E8 70%, #90EE90 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .game-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(255,255,255,0.9);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .game-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 24px;
+            color: #FF4444;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+        }
+
+        .score-display {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .game-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .overlay-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .overlay-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 32px;
+            color: #FF4444;
+            margin-bottom: 20px;
+        }
+
+        .overlay-score {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .game-button {
+            background: linear-gradient(135deg, #FF4444 0%, #FF6666 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 5px 15px rgba(255,68,68,0.3);
+        }
+
+        .game-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255,68,68,0.4);
+        }
+
+        .game-button:active {
+            transform: translateY(0);
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .control-button {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 50%;
+            font-size: 24px;
+            color: #FF4444;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .control-button:active {
+            transform: scale(0.95);
+            background: rgba(255,68,68,0.9);
+            color: white;
+        }
+
+        .fuel-bar {
+            position: absolute;
+            bottom: 100px;
+            left: 20px;
+            width: 200px;
+            height: 20px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            z-index: 100;
+        }
+
+        .fuel-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FFA500 0%, #FFD700 100%);
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .altitude-indicator {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            color: #333;
+            z-index: 100;
+        }
+
+        .instructions {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            z-index: 150;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .instructions h3 {
+            font-family: 'Fredoka One', cursive;
+            color: #FF4444;
+            margin-bottom: 15px;
+        }
+
+        .instructions p {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                height: 100vh;
+                max-height: none;
+                border-radius: 0;
+            }
+            
+            .game-title {
+                font-size: 18px;
+            }
+            
+            .score-display {
+                font-size: 12px;
+            }
+            
+            .control-button {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="game-title">🚀 Rocket Chicken</div>
+            <div class="score-display">Score: <span id="score">0</span></div>
+        </div>
+
+        <canvas id="gameCanvas" class="game-canvas"></canvas>
+
+        <div class="fuel-bar">
+            <div class="fuel-fill" id="fuelFill" style="width: 100%"></div>
+        </div>
+
+        <div class="altitude-indicator">
+            Alt: <span id="altitude">0</span>m
+        </div>
+
+        <div class="controls">
+            <button  role="button" type="button" class="control-button" id="boostBtn">
+                <i class="fas fa-rocket"></i>
+            </button>
+            <button type="button" class="control-button" id="pauseBtn">
+                <i class="fas fa-pause"></i>
+            </button>
+        </div>
+
+        <div class="instructions" id="instructions">
+            <h3>🚀 Rocket Chicken</h3>
+            <p><strong>Goal:</strong> Fly as far as possible!</p>
+            <p><strong>Controls:</strong></p>
+            <p>🚀 Hold BOOST to activate rocket</p>
+            <p>🎯 Use hills to gain altitude</p>
+            <p>⚡ Collect fuel to keep flying</p>
+            <p>🚧 Avoid crashing into obstacles</p>
+            <button class="game-button" onclick="startGame()">Start Flying!</button>
+        </div>
+
+        <div class="game-overlay" id="gameOverlay">
+            <div class="overlay-content">
+                <div class="overlay-title">Game Over!</div>
+                <div class="overlay-score">Final Score: <span id="finalScore">0</span></div>
+                <div style="margin-bottom: 20px;">
+                    <div>Distance: <span id="finalDistance">0</span>m</div>
+                    <div>Max Altitude: <span id="finalAltitude">0</span>m</div>
+                </div>
+                <button class="game-button" onclick="restartGame()">Fly Again</button>
+                <button class="game-button" onclick="showMainMenu()">Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state and variables
+        let gameState = 'menu'; // menu, playing, paused, gameOver
+        let score = 0;
+        let distance = 0;
+        let maxAltitude = 0;
+        let fuel = 100;
+        let isBoosting = false;
+        
+        // Game objects
+        let chicken = null;
+        let world = null;
+        let engine = null;
+        let render = null;
+        let obstacles = [];
+        let collectibles = [];
+        let particles = [];
+        let terrain = [];
+        
+        // Canvas and context
+        let canvas = null;
+        let ctx = null;
+        
+        // Game settings
+        const GAME_WIDTH = 800;
+        const GAME_HEIGHT = 600;
+        const GRAVITY = 0.5;
+        const BOOST_POWER = 0.8;
+        const FUEL_CONSUMPTION = 0.5;
+        const FUEL_REGEN = 0.1;
+        const SCROLL_SPEED = 3;
+        
+        // Initialize game
+        function initGame() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Setup event listeners
+            setupControls();
+            
+            // Initialize physics
+            initPhysics();
+            
+            // Generate initial terrain
+            generateTerrain();
+        }
+        
+        function resizeCanvas() {
+            const container = document.querySelector('.game-container');
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        
+        function setupControls() {
+            const boostBtn = document.getElementById('boostBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            
+            // Touch controls
+            boostBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isBoosting = true;
+            });
+            
+            boostBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                isBoosting = false;
+            });
+            
+            // Mouse controls
+            boostBtn.addEventListener('mousedown', () => isBoosting = true);
+            boostBtn.addEventListener('mouseup', () => isBoosting = false);
+            
+            // Keyboard controls
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    isBoosting = true;
+                }
+                if (e.code === 'KeyP') {
+                    togglePause();
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    isBoosting = false;
+                }
+            });
+            
+            pauseBtn.addEventListener('click', togglePause);
+        }
+        
+        function initPhysics() {
+            // Create chicken object
+            chicken = {
+                x: 100,
+                y: GAME_HEIGHT / 2,
+                vx: 0,
+                vy: 0,
+                width: 40,
+                height: 40,
+                angle: 0,
+                health: 100
+            };
+        }
+        
+        function generateTerrain() {
+            terrain = [];
+            let currentHeight = GAME_HEIGHT - 100;
+            
+            for (let x = 0; x < GAME_WIDTH + 200; x += 50) {
+                currentHeight += (Math.random() - 0.5) * 60;
+                currentHeight = Math.max(GAME_HEIGHT - 200, Math.min(GAME_HEIGHT - 50, currentHeight));
+                
+                terrain.push({
+                    x: x,
+                    y: currentHeight,
+                    width: 50,
+                    height: GAME_HEIGHT - currentHeight
+                });
+            }
+        }
+        
+        function startGame() {
+            gameState = 'playing';
+            score = 0;
+            distance = 0;
+            maxAltitude = 0;
+            fuel = 100;
+            isBoosting = false;
+            
+            // Reset chicken position
+            chicken.x = 100;
+            chicken.y = GAME_HEIGHT / 2;
+            chicken.vx = 0;
+            chicken.vy = 0;
+            chicken.angle = 0;
+            chicken.health = 100;
+            
+            // Clear arrays
+            obstacles = [];
+            collectibles = [];
+            particles = [];
+            
+            // Hide instructions
+            document.getElementById('instructions').classList.add('hidden');
+            
+            // Start game loop
+            gameLoop();
+        }
+        
+        function gameLoop() {
+            if (gameState !== 'playing') return;
+            
+            update();
+            render();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function update() {
+            // Update chicken physics
+            if (isBoosting && fuel > 0) {
+                chicken.vy -= BOOST_POWER;
+                fuel -= FUEL_CONSUMPTION;
+                createParticles(chicken.x, chicken.y + 20, 'rocket');
+            } else {
+                fuel = Math.min(100, fuel + FUEL_REGEN);
+            }
+            
+            // Apply gravity
+            chicken.vy += GRAVITY;
+            
+            // Update position
+            chicken.x += chicken.vx;
+            chicken.y += chicken.vy;
+            
+            // Update angle based on velocity
+            chicken.angle = Math.atan2(chicken.vy, chicken.vx) * 0.1;
+            
+            // Update distance and score
+            distance += SCROLL_SPEED;
+            score = Math.floor(distance / 10);
+            
+            // Track max altitude
+            const altitude = Math.max(0, GAME_HEIGHT - chicken.y);
+            maxAltitude = Math.max(maxAltitude, altitude);
+            
+            // Update UI
+            document.getElementById('score').textContent = score;
+            document.getElementById('altitude').textContent = Math.floor(altitude);
+            document.getElementById('fuelFill').style.width = fuel + '%';
+            
+            // Scroll terrain
+            terrain.forEach(segment => {
+                segment.x -= SCROLL_SPEED;
+            });
+            
+            // Remove off-screen terrain and generate new
+            terrain = terrain.filter(segment => segment.x > -100);
+            if (terrain.length < 20) {
+                generateTerrain();
+            }
+            
+            // Generate obstacles and collectibles
+            if (Math.random() < 0.02) {
+                generateObstacle();
+            }
+            if (Math.random() < 0.01) {
+                generateCollectible();
+            }
+            
+            // Update obstacles
+            obstacles = obstacles.filter(obstacle => {
+                obstacle.x -= SCROLL_SPEED;
+                return obstacle.x > -50;
+            });
+            
+            // Update collectibles
+            collectibles = collectibles.filter(collectible => {
+                collectible.x -= SCROLL_SPEED;
+                return collectible.x > -50;
+            });
+            
+            // Update particles
+            particles = particles.filter(particle => {
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life--;
+                particle.alpha = particle.life / particle.maxLife;
+                return particle.life > 0;
+            });
+            
+            // Check collisions
+            checkCollisions();
+            
+            // Check game over conditions
+            if (chicken.y > GAME_HEIGHT || chicken.health <= 0) {
+                gameOver();
+            }
+        }
+        
+        function generateObstacle() {
+            obstacles.push({
+                x: GAME_WIDTH,
+                y: Math.random() * (GAME_HEIGHT - 200) + 100,
+                width: 30,
+                height: 30,
+                type: 'bomb'
+            });
+        }
+        
+        function generateCollectible() {
+            collectibles.push({
+                x: GAME_WIDTH,
+                y: Math.random() * (GAME_HEIGHT - 200) + 100,
+                width: 20,
+                height: 20,
+                type: Math.random() < 0.7 ? 'fuel' : 'coin'
+            });
+        }
+        
+        function createParticles(x, y, type) {
+            const count = type === 'rocket' ? 8 : 5;
+            const color = type === 'rocket' ? '#FFA500' : '#FFD700';
+            
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 20,
+                    y: y + (Math.random() - 0.5) * 20,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: Math.random() * 3 + 2,
+                    life: 30,
+                    maxLife: 30,
+                    alpha: 1,
+                    color: color,
+                    size: Math.random() * 4 + 2
+                });
+            }
+        }
+        
+        function checkCollisions() {
+            // Check terrain collision
+            terrain.forEach(segment => {
+                if (chicken.x > segment.x && chicken.x < segment.x + segment.width &&
+                    chicken.y + chicken.height > segment.y) {
+                    chicken.y = segment.y - chicken.height;
+                    chicken.vy = Math.max(0, -chicken.vy * 0.3);
+                    chicken.health -= 10;
+                    createParticles(chicken.x, chicken.y, 'crash');
+                }
+            });
+            
+            // Check obstacle collision
+            obstacles.forEach((obstacle, index) => {
+                if (chicken.x < obstacle.x + obstacle.width &&
+                    chicken.x + chicken.width > obstacle.x &&
+                    chicken.y < obstacle.y + obstacle.height &&
+                    chicken.y + chicken.height > obstacle.y) {
+                    chicken.health -= 30;
+                    obstacles.splice(index, 1);
+                    createParticles(chicken.x, chicken.y, 'crash');
+                }
+            });
+            
+            // Check collectible collision
+            collectibles.forEach((collectible, index) => {
+                if (chicken.x < collectible.x + collectible.width &&
+                    chicken.x + chicken.width > collectible.x &&
+                    chicken.y < collectible.y + collectible.height &&
+                    chicken.y + chicken.height > collectible.y) {
+                    if (collectible.type === 'fuel') {
+                        fuel = Math.min(100, fuel + 20);
+                    } else {
+                        score += 50;
+                    }
+                    collectibles.splice(index, 1);
+                    createParticles(collectible.x, collectible.y, 'collect');
+                }
+            });
+        }
+        
+        function render() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw sky gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(0.7, '#98D8E8');
+            gradient.addColorStop(1, '#90EE90');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw clouds
+            drawClouds();
+            
+            // Draw terrain
+            ctx.fillStyle = '#8B4513';
+            terrain.forEach(segment => {
+                ctx.fillRect(segment.x, segment.y, segment.width, segment.height);
+            });
+            
+            // Draw grass on terrain
+            ctx.fillStyle = '#7CFC00';
+            terrain.forEach(segment => {
+                ctx.fillRect(segment.x, segment.y - 5, segment.width, 5);
+            });
+            
+            // Draw obstacles
+            obstacles.forEach(obstacle => {
+                ctx.fillStyle = obstacle.type === 'bomb' ? '#FF0000' : '#FF6600';
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                
+                // Add details
+                if (obstacle.type === 'bomb') {
+                    ctx.fillStyle = '#000000';
+                    ctx.beginPath();
+                    ctx.arc(obstacle.x + 15, obstacle.y + 10, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            
+            // Draw collectibles
+            collectibles.forEach(collectible => {
+                if (collectible.type === 'fuel') {
+                    ctx.fillStyle = '#FFD700';
+                    ctx.fillRect(collectible.x, collectible.y, collectible.width, collectible.height);
+                } else {
+                    ctx.fillStyle = '#00FF00';
+                    ctx.beginPath();
+                    ctx.arc(collectible.x + 10, collectible.y + 10, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            
+            // Draw particles
+            particles.forEach(particle => {
+                ctx.globalAlpha = particle.alpha;
+                ctx.fillStyle = particle.color;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            
+            // Draw chicken
+            drawChicken();
+        }
+        
+        function drawClouds() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            for (let i = 0; i < 5; i++) {
+                const x = (i * 200 + Date.now() * 0.01) % (canvas.width + 100) - 50;
+                const y = 50 + Math.sin(i) * 30;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, 25, 0, Math.PI * 2);
+                ctx.arc(x + 25, y, 35, 0, Math.PI * 2);
+                ctx.arc(x + 50, y, 25, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        function drawChicken() {
+            ctx.save();
+            
+            // Move to chicken position
+            ctx.translate(chicken.x + chicken.width/2, chicken.y + chicken.height/2);
+            ctx.rotate(chicken.angle);
+            
+            // Draw chicken body (ellipse)
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, chicken.width/2, chicken.height/2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw chicken head (circle)
+            ctx.beginPath();
+            ctx.arc(-10, -5, 12, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw beak (triangle)
+            ctx.fillStyle = '#FFA500';
+            ctx.beginPath();
+            ctx.moveTo(-22, -5);
+            ctx.lineTo(-18, -3);
+            ctx.lineTo(-18, -7);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw eye
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(-15, -8, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw rocket
+            ctx.fillStyle = '#FF4444';
+            ctx.fillRect(5, -8, 15, 16);
+            
+            // Draw rocket fins
+            ctx.fillStyle = '#C0C0C0';
+            ctx.beginPath();
+            ctx.moveTo(20, -8);
+            ctx.lineTo(25, -12);
+            ctx.lineTo(25, -4);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(20, 8);
+            ctx.lineTo(25, 4);
+            ctx.lineTo(25, 12);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw wings (when not boosting)
+            if (!isBoosting) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.ellipse(-5, -15, 8, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(-5, 15, 8, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+        
+        function togglePause() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                gameLoop();
+            }
+        }
+        
+        function gameOver() {
+            gameState = 'gameOver';
+            
+            // Update final scores
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalDistance').textContent = Math.floor(distance);
+            document.getElementById('finalAltitude').textContent = Math.floor(maxAltitude);
+            
+            // Show overlay
+            document.getElementById('gameOverlay').classList.add('active');
+            
+            // Animate overlay
+            anime({
+                targets: '.overlay-content',
+                scale: [0.8, 1],
+                opacity: [0, 1],
+                duration: 500,
+                easing: 'easeOutBack'
+            });
+        }
+        
+        function restartGame() {
+            document.getElementById('gameOverlay').classList.remove('active');
+            startGame();
+        }
+        
+        function showMainMenu() {
+            document.getElementById('gameOverlay').classList.remove('active');
+            document.getElementById('instructions').classList.remove('hidden');
+            gameState = 'menu';
+        }
+        
+        // Initialize game when page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
